@@ -20,7 +20,7 @@ EXPECTED_PEAK = int(os.getenv("EXPECTED_PEAK", "200"))   # concurrent players
 
 # Pass/fail thresholds (CI fails if broken)
 MAX_FAIL_RATIO = 0.01      # 1 % errors
-MAX_P95_MS = 500          # per API endpoint
+MAX_P95_MS = 1         # per API endpoint
 MAX_MATCH_MS = 5000       # time from joining queue to getting a match
 
 
