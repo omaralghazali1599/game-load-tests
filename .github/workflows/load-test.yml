@@ -1,0 +1,61 @@
+name: Load tests
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 2 * * *"      # nightly longer run
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "smoke | stress | soak"
+        default: "stress"
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Start mock game backend
+        run: |
+          nohup uvicorn api.main:app --port 8000 > api.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf localhost:8000/health && break; sleep 1; done
+
+      - name: Pick profile
+        id: profile
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then echo "name=stress" >> $GITHUB_OUTPUT
+          elif [ -n "${{ inputs.profile }}" ]; then echo "name=${{ inputs.profile }}" >> $GITHUB_OUTPUT
+          else echo "name=smoke" >> $GITHUB_OUTPUT; fi
+
+      - name: Run Locust (fails the job if thresholds are broken)
+        env:
+          LOAD_PROFILE: ${{ steps.profile.outputs.name }}
+          SOAK_HOURS: "1"
+        run: |
+          mkdir -p results
+          locust -f locustfile.py --host http://localhost:8000 \
+            --headless --only-summary \
+            --csv results/${LOAD_PROFILE} --html results/${LOAD_PROFILE}.html
+
+      - name: Server health after test
+        if: always()
+        run: curl -s localhost:8000/health | tee results/health_after.json
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-test-results-${{ steps.profile.outputs.name }}
+          path: |
+            results/
+            api.log
