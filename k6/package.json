@@ -1,0 +1,18 @@
+{
+  "name": "game-load-tests-k6",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:health": "k6 run tests/health.ts",
+    "test:login-inventory": "k6 run tests/login-inventory.ts",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@types/k6": "^2.4.1",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2"
+  }
+}

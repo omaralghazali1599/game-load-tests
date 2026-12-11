@@ -6,3 +6,8 @@ venv/
 # Locust output (regenerated on every run; CI uploads its own copies)
 results/
 api.log
+
+
+node_modules/
+
+scratch/
