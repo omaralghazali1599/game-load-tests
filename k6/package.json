@@ -1,0 +1,14 @@
+{
+  "name": "game-load-tests-k6",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:health": "k6 run tests/health.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/k6": "^2.4.1",
+    "typescript": "^7.0.2"
+  }
+}
