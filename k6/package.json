@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test:health": "k6 run tests/health.ts",
+    "test:login-inventory": "k6 run tests/login-inventory.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

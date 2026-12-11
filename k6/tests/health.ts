@@ -14,7 +14,6 @@ const BASE_URL = __ENV.BASE_URL || 'http://localhost:8000';
 export const options: Options = { 
     vus: 1,
     iterations: 1,
-    // duration: '1s',
 }
 
 export default function () {
