@@ -1,35 +1,34 @@
 export type LoginResponse = {
-    token: string;
-    player_id: string;
+  token: string;
+  player_id: string;
 };
 
 export type InventoryResponse = {
-    player_id: string;
-    items: string[];
+  player_id: string;
+  items: string[];
 };
 
 export type LogoutResponse = {
-    status: string;
+  status: string;
 };
 
 export type HealthResponse = {
-    status: string;
-    active_sessions: number;
-    open_tickets: number;
-    rss_mb: number;
+  status: string;
+  active_sessions: number;
+  open_tickets: number;
+  rss_mb: number;
 };
 
 export type JoinMatchResponse = {
-    ticket_id: string;
-    status: string;
+  ticket_id: string;
+  status: string;
 };
 
 export type MatchStatusResponse = {
-    status: string;
-    match_id?: string;
+  status: string;
+  match_id?: string;
 };
 
 export type AddItemResponse = {
-    items: string[];
+  items: string[];
 };
-
