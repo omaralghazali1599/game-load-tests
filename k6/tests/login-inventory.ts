@@ -1,91 +1,69 @@
-    import http from 'k6/http';
-    import { check, sleep } from 'k6';
-    import { Options } from 'k6/options';
-
-    type LoginResponse = {
-    token: string;
-    player_id: string;
-    };
-
-    type InventoryResponse = {
-        player_id: string;
-        items: string[];
-    };
-
-    type LogoutResponse = {
-        status: string;
-    };
-
-    const BASE_URL = __ENV.BASE_URL || 'http://localhost:8000';
+import { check, sleep } from 'k6';
+import { Options } from 'k6/options';
+import type { LoginResponse, InventoryResponse, LogoutResponse } from '../lib/types.ts';
+import { DEFAULT_PASSWORD } from '../lib/config.ts';
+import { parseJson } from '../lib/http.ts';
+import { getInventory, login, logout } from '../lib/api.ts';
 
 
-    export const options: Options = {
-        vus: 2,
-        duration: '10s',
-    };
+export const options: Options = {
+    vus: 2,
+    duration: '10s',
+};
 
-    export default function () {
+export default function () {
 
-        const username = `player_${__VU}_${__ITER}`;
-        // Login
-        const loginRes = http.post(`${BASE_URL}/login`, JSON.stringify({ username, password: 'PW' }), {
-            headers: { 'Content-Type': 'application/json' },
-            tags: { name: 'login' },
-        });
+    const username = `player_${__VU}_${__ITER}`;
 
-        const loginOK = check(loginRes, {
-            'login: status is 200': (r) => r.status === 200,
-            'login: body has token': (r) => r.status === 200 && (r.json() as unknown as LoginResponse).token.length > 0,
-            'login: player_id matches username': (r) => r.status === 200 && (r.json() as unknown as LoginResponse).player_id === username,
-        });
+    // Login
+    const loginRes = login(username, DEFAULT_PASSWORD);
+    const loginData = parseJson<LoginResponse>(loginRes);
 
-        if (!loginOK) {
-            console.warn(
-                `login failed | VU=${__VU} ITER=${__ITER} status=${loginRes.status} body=${loginRes.body}`,
-            );
-            sleep(1);
-            return;
-        }
 
-        const token = (loginRes.json() as unknown as LoginResponse).token;
+    const loginOK = check(loginRes, {
+        'login: status is 200': (r) => r.status === 200,
+        'login: body has token': () => (loginData?.token.length ?? 0) > 0,
+        'login: player_id matches username': () => loginData?.player_id === username,
+    });
 
-        sleep(1);
-        
-        // Get Inventory
-
-        const inventoryRes = http.get(`${BASE_URL}/inventory`,
-            {
-                headers: {'Authorization': token},
-                tags: { name: 'inventory' },
-            }
+    if (!loginOK || !loginData) {
+        console.warn(
+            `login failed | VU=${__VU} ITER=${__ITER} status=${loginRes.status} body=${loginRes.body}`,
         );
-
-        const inventoryOK = check( inventoryRes, {
-            'inventory: status code is 200': (r) => r.status === 200,
-            'inventory: player_id matches username': (r) => r.status === 200 && (r.json() as unknown as InventoryResponse).player_id === username,
-            'inventory: has starter items': (r) => r.status === 200 && 
-            ['starter_sword', 'health_potion'].every((item) => 
-            (r.json() as unknown as InventoryResponse).items.includes(item)), 
-        });
-
-        if (!inventoryOK) {
-            console.warn(
-                `inventory failed | VU=${__VU} ITER=${__ITER} status=${inventoryRes.status} body=${inventoryRes.body}`,
-            );
-        }
-
-        // Logout
-        const logoutRes = http.post(`${BASE_URL}/logout`, null, {
-            headers: { 'Authorization': token },
-            tags: { name: 'logout' },
-        });
-
-        check(logoutRes, {
-            'logout: status is 200': (r) => r.status === 200,
-            'logout: body status is "logged_out"': (r) => r.status === 200 && (r.json() as unknown as LogoutResponse).status === 'logged_out',  
-        });
-        
         sleep(1);
-        
-
+        return;
     }
+
+    const token = loginData.token;
+
+    sleep(1);
+    
+    // Get Inventory
+    const inventoryRes = getInventory(token);
+    const inventory = parseJson<InventoryResponse>(inventoryRes);
+
+    const inventoryOK = check(inventoryRes, {
+        'inventory: status is 200': (r) => r.status === 200,
+        'inventory: player_id matches username': () => inventory?.player_id === username,
+        'inventory: has starter items': () =>
+            ['starter_sword', 'health_potion'].every((item) => inventory?.items.includes(item) ?? false),
+    });
+
+    if (!inventoryOK) {
+        console.warn(
+            `inventory failed | VU=${__VU} ITER=${__ITER} status=${inventoryRes.status} body=${inventoryRes.body}`,
+        );
+    }
+
+    // Logout
+    const logoutRes = logout(token);
+
+    check(logoutRes, {
+        'logout: status is 200': (r) => r.status === 200,
+        'logout: body status is "logged_out"': (r) => parseJson<LogoutResponse>(r)?.status === 'logged_out',  
+    });
+    
+    sleep(1);
+    
+
+}
