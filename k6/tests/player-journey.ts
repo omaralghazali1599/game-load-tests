@@ -12,6 +12,7 @@ import { addItem, getInventory, login, logout } from '../lib/api.ts';
 import { findMatch } from '../lib/flows.ts';
 import { pickWeighted, thinkTime, type WeightedOption } from '../lib/utils.ts';
 import { getProfile } from '../lib/profiles.ts';
+import { THRESHOLDS } from '../lib/thresholds.ts';
 
 const profile = getProfile();
 
@@ -19,6 +20,7 @@ export const options: Options = {
   scenarios: {
     [profile.name]: profile.scenario,
   },
+  thresholds: THRESHOLDS,
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
 };
 

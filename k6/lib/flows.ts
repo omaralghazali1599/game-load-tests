@@ -46,9 +46,10 @@ export function findMatch(token: string): FindMatchResult {
 
   const elapsedMs = Date.now() - start;
 
-  timeToMatch.add(elapsedMs);
   matchSuccess.add(matched);
-  if (!matched) {
+  if (matched) {
+    timeToMatch.add(elapsedMs);
+  } else {
     matchTimeouts.add(1);
   }
 
