@@ -11,10 +11,15 @@ import { parseJson } from '../lib/http.ts';
 import { addItem, getInventory, login, logout } from '../lib/api.ts';
 import { findMatch } from '../lib/flows.ts';
 import { pickWeighted, thinkTime, type WeightedOption } from '../lib/utils.ts';
+import { getProfile } from '../lib/profiles.ts';
+
+const profile = getProfile();
 
 export const options: Options = {
-  vus: 5,
-  duration: '1m',
+  scenarios: {
+    [profile.name]: profile.scenario,
+  },
+  summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
 };
 
 const STARTER_ITEMS = ['starter_sword', 'health_potion'];
