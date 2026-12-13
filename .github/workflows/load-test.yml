@@ -113,7 +113,7 @@ jobs:
           K6_WEB_DASHBOARD_EXPORT: results/k6-${{ steps.profile.outputs.name }}.html
         run: |
           mkdir -p results
-          k6 run -e PROFILE=${{ steps.profile.outputs.name }} -e SOAK_DURATION=1h tests/player-journey.ts
+          k6 run --summary-mode=full -e PROFILE=${{ steps.profile.outputs.name }} -e SOAK_DURATION=1h tests/player-journey.ts
 
       - name: Server health after test
         if: always()
