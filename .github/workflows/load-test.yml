@@ -11,6 +11,12 @@ on:
       profile:
         description: "smoke | load | stress | soak"
         default: "stress"
+      expected_peak:
+        description: "Expected peak players (stress = up to 3x, soak = 70%)"
+        default: "200"
+      soak_duration:
+        description: "k6 soak duration, e.g. 30m or 1h"
+        default: "1h"
 
 jobs:
   load-test:
@@ -41,6 +47,7 @@ jobs:
       - name: Run Locust (fails the job if thresholds are broken)
         env:
           LOAD_PROFILE: ${{ steps.profile.outputs.name }}
+          EXPECTED_PEAK: ${{ inputs.expected_peak || '200' }}
           SOAK_HOURS: "1"
         run: |
           mkdir -p results
@@ -113,7 +120,11 @@ jobs:
           K6_WEB_DASHBOARD_EXPORT: results/k6-${{ steps.profile.outputs.name }}.html
         run: |
           mkdir -p results
-          k6 run --summary-mode=full -e PROFILE=${{ steps.profile.outputs.name }} -e SOAK_DURATION=1h tests/player-journey.ts
+          k6 run --summary-mode=full \
+            -e PROFILE=${{ steps.profile.outputs.name }} \
+            -e EXPECTED_PEAK=${{ inputs.expected_peak || '200' }} \
+            -e SOAK_DURATION=${{ inputs.soak_duration || '1h' }} \
+            tests/player-journey.ts
 
       - name: Server health after test
         if: always()
