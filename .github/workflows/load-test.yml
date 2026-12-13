@@ -5,11 +5,11 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "0 2 * * *"      # nightly longer run
+    - cron: "0 2 * * *" # nightly longer run
   workflow_dispatch:
     inputs:
       profile:
-        description: "smoke | stress | soak"
+        description: "smoke | load | stress | soak"
         default: "stress"
 
 jobs:
@@ -59,4 +59,72 @@ jobs:
           name: load-test-results-${{ steps.profile.outputs.name }}
           path: |
             results/
+            api.log
+
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: k6
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        working-directory: .
+        run: pip install -r requirements.txt
+
+      - name: Start mock game backend
+        working-directory: .
+        run: |
+          nohup uvicorn api.main:app --port 8000 > api.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf localhost:8000/health && break; sleep 1; done
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: k6/package-lock.json
+
+      - name: Install k6 project dependencies
+        run: npm ci
+
+      - name: Type check and format check
+        run: |
+          npm run typecheck
+          npm run format:check
+
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Pick profile
+        id: profile
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then echo "name=stress" >> $GITHUB_OUTPUT
+          elif [ -n "${{ inputs.profile }}" ]; then echo "name=${{ inputs.profile }}" >> $GITHUB_OUTPUT
+          else echo "name=smoke" >> $GITHUB_OUTPUT; fi
+
+      - name: Run k6 (fails the job if thresholds are broken)
+        env:
+          K6_WEB_DASHBOARD: "true"
+          K6_WEB_DASHBOARD_EXPORT: results/k6-${{ steps.profile.outputs.name }}.html
+        run: |
+          mkdir -p results
+          k6 run -e PROFILE=${{ steps.profile.outputs.name }} -e SOAK_DURATION=1h tests/player-journey.ts
+
+      - name: Server health after test
+        if: always()
+        working-directory: .
+        run: curl -s localhost:8000/health | tee k6/results/health_after.json
+
+      - name: Upload k6 results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-results-${{ steps.profile.outputs.name }}
+          path: |
+            k6/results/
             api.log
