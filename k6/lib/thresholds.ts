@@ -5,7 +5,7 @@ const ENDPOINTS = ['login', 'inventory', 'add_item', 'join_match', 'match_status
 
 // p95 ≤ 500 ms for every endpoint
 const perEndpoint = Object.fromEntries(
-  ENDPOINTS.map((name) => [`http_req_duration{name:${name}}`, ['p(95)<500']]),
+  ENDPOINTS.map((name) => [`http_req_duration{name:${name}}`, ['p(95)<1']]),
 );
 
 export const THRESHOLDS: Options['thresholds'] = {
