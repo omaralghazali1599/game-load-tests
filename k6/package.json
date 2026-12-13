@@ -1,0 +1,23 @@
+{
+  "name": "game-load-tests-k6",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:health": "k6 run tests/health.ts",
+    "test:login-inventory": "k6 run tests/login-inventory.ts",
+    "test:journey": "k6 run tests/player-journey.ts",
+    "test:smoke": "k6 run --summary-mode=full -e PROFILE=smoke tests/player-journey.ts",
+    "test:load": "k6 run --summary-mode=full -e PROFILE=load tests/player-journey.ts",
+    "test:stress": "k6 run --summary-mode=full -e PROFILE=stress tests/player-journey.ts",
+    "test:soak": "k6 run --summary-mode=full -e PROFILE=soak tests/player-journey.ts",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@types/k6": "^2.4.1",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2"
+  }
+}
